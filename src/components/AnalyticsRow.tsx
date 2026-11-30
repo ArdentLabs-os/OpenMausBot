@@ -1,12 +1,9 @@
-import { useState } from "react";
-import { analyticsEnabled, setAnalyticsEnabled } from "@/lib/analytics";
 import { t } from "@/lib/i18n";
-import { SettingRow, Switch } from "./SettingsPrimitives";
+import { SettingRow } from "./SettingsPrimitives";
 
 const ANALYTICS_DOC_URL = "https://github.com/milind-soni/OpenMausBot/blob/main/docs/analytics.md";
 
 export function AnalyticsRow({ simple = false }: { simple?: boolean }) {
-  const [on, setOn] = useState(analyticsEnabled);
   const subtitle = (
     <>
       {t(simple ? "settings.simple.analytics" : "settings.analytics.subtitle")}{" "}
@@ -17,15 +14,7 @@ export function AnalyticsRow({ simple = false }: { simple?: boolean }) {
   );
   return (
     <SettingRow title={t("settings.analytics.title")} subtitle={subtitle}>
-      <Switch
-        checked={on}
-        aria-label={t("settings.analytics.aria")}
-        onClick={() => {
-          const next = !on;
-          setAnalyticsEnabled(next);
-          setOn(next);
-        }}
-      />
+      <span>Disabled in this build</span>
     </SettingRow>
   );
 }

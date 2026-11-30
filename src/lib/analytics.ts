@@ -15,18 +15,9 @@ let client: PostHog | undefined;
 let loading: Promise<void> | undefined;
 let pending: Array<(ph: PostHog) => void> = [];
 
-// Outranks storage, so a rejected write cannot lose an opt-out.
-let choice: boolean | undefined;
-
 export function analyticsEnabled(): boolean {
-  if (choice !== undefined) return choice;
-  const desktop = desktopSwitch()?.enabled();
-  if (typeof desktop === "boolean") return desktop;
-  try {
-    return localStorage.getItem(OPT_OUT_KEY) !== "1";
-  } catch {
-    return true;
-  }
+  // Ardent fork: product analytics and the associated snapshot are disabled.
+  return false;
 }
 
 export type OptAction = "init" | "opt-in" | "opt-out" | "none";
@@ -36,7 +27,8 @@ export function optAction(enabled: boolean, running: boolean): OptAction {
 }
 
 export function setAnalyticsEnabled(enabled: boolean) {
-  choice = enabled;
+  // An existing stored opt-in cannot override this fork's privacy policy.
+  enabled = false;
   void desktopSwitch()?.set?.(enabled).catch(() => {});
   try {
     localStorage.setItem(OPT_OUT_KEY, enabled ? "0" : "1");
