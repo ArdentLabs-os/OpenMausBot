@@ -99,37 +99,19 @@ async function minutes(count: number) {
   }
 }
 
-it("sends events without any stored or current address, polls nothing, and sends nothing once switched off", async () => {
+it("sends no events or network requests, even with an earlier opt-in and stored addresses", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
   try {
     const analytics = await import("./analytics");
     await analytics.initAnalytics();
     analytics.track("app_snapshot", { bots: 3 });
-    await minutes(11);
-    // posthog-js gzips each batch with the platform's CompressionStream, which finishes on the real clock, not the fake
-    // one: on a busy machine the batches leave after the last tick. Wait for both events to have left, not for ticks.
-    await vi.waitFor(async () => {
-      const bodies = (await Promise.all(sent.map(({ body }) => bodyText(body)))).join("\n");
-      expect(bodies).toContain("app_snapshot");
-      expect(bodies).toContain("app_active");
-    }, { timeout: 30_000, interval: 20 });
-
-    const urls = sent.map(({ url }) => new URL(url));
-    expect(urls.length).toBeGreaterThan(0);
-    expect(urls.map(({ origin, pathname }) => `${origin}${pathname}`).filter((url) => url !== "https://us.i.posthog.com/i/v0/e/")).toEqual([]);
-    const bodies = await Promise.all(sent.map(({ body }) => bodyText(body)));
-    expect(bodies.join("\n")).toContain("app_snapshot");
-    expect(bodies.join("\n")).toContain("app_active");
-    expect(SECRETS.filter((secret) => bodies.some((body) => body.includes(secret)))).toEqual([]);
-    const stored = JSON.parse(localStorage.getItem(STORED) ?? "{}") as Record<string, unknown>;
-    for (const key of ["$initial_person_info", "$initial_referrer_info", "$initial_campaign_params"]) expect(stored).not.toHaveProperty(key);
-    expect(document.querySelectorAll("script")).toHaveLength(0);
-
-    const before = sent.length;
-    analytics.setAnalyticsEnabled(false);
-    analytics.track("after_off");
+    analytics.setAnalyticsEnabled(true);
+    await analytics.initAnalytics();
     await minutes(16);
-    expect(sent.slice(before).map(({ url }) => url)).toEqual([]);
+    const bodies = await Promise.all(sent.map(({ body }) => bodyText(body)));
+    expect(sent).toEqual([]);
+    expect(SECRETS.filter(secret => bodies.some(body => body.includes(secret)))).toEqual([]);
+    expect(document.querySelectorAll("script")).toHaveLength(0);
   } finally {
     vi.useRealTimers();
   }
