@@ -105,8 +105,8 @@ describe("optAction", () => {
 });
 
 describe("the stored choice", () => {
-  it("is on for a fresh install", () => {
-    expect(analyticsEnabled()).toBe(true);
+  it("is off for a fresh install", () => {
+    expect(analyticsEnabled()).toBe(false);
   });
 
   it("survives a restart once opted out", () => {
@@ -114,10 +114,10 @@ describe("the stored choice", () => {
     expect(analyticsEnabled()).toBe(false);
   });
 
-  it("can be turned back on", async () => {
+  it("cannot be turned back on", async () => {
     setAnalyticsEnabled(false);
     setAnalyticsEnabled(true);
-    expect(analyticsEnabled()).toBe(true);
+    expect(analyticsEnabled()).toBe(false);
     // Let init finish here rather than write the install marker into the next test.
     await initAnalytics();
   });
@@ -138,7 +138,7 @@ describe("the stored choice", () => {
     expect(store.get("omb-installed")).toBeUndefined();
   });
 
-  it("treats unusable storage as a fresh install rather than failing", () => {
+  it("stays off if storage is unusable", () => {
     vi.stubGlobal("localStorage", {
       getItem: () => {
         throw new Error("denied");
@@ -147,7 +147,7 @@ describe("the stored choice", () => {
         throw new Error("denied");
       },
     });
-    expect(analyticsEnabled()).toBe(true);
+    expect(analyticsEnabled()).toBe(false);
     expect(() => setAnalyticsEnabled(false)).not.toThrow();
   });
 });
